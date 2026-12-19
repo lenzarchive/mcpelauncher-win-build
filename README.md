@@ -4,7 +4,7 @@ Superproject for the native Windows x86_64 (MinGW-w64) port of mcpelauncher, the
 
 ## Status
 
-Work in progress. The launcher compiles and links with MinGW-w64; no game run on real hardware has been verified yet. Audio is stubbed (no sound) and several syscalls still return ENOSYS.
+Work in progress. The launcher compiles and links with MinGW-w64; no game run on real hardware has been verified yet. Audio goes through SDL3 (WASAPI backend on Windows) and has not been tested on real hardware. Some syscalls still return ENOSYS.
 
 ## Layout
 
