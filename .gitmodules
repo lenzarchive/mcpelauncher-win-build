@@ -1,0 +1,74 @@
+[submodule "logger"]
+	path = logger
+	url = ../logger
+	branch = windows-port
+[submodule "file-util"]
+	path = file-util
+	url = ../file-util
+	branch = windows-port
+[submodule "mcpelauncher-common"]
+	path = mcpelauncher-common
+	url = ../mcpelauncher-common
+	branch = windows-port
+[submodule "simple-ipc"]
+	path = simple-ipc
+	url = ../simple-ipc
+	branch = windows-port
+[submodule "daemon-utils"]
+	path = daemon-utils
+	url = ../daemon-utils
+	branch = windows-port
+[submodule "file-picker"]
+	path = file-picker
+	url = ../file-picker
+	branch = windows-port
+[submodule "game-window"]
+	path = game-window
+	url = ../game-window
+	branch = windows-port
+[submodule "mcpelauncher-core"]
+	path = mcpelauncher-core
+	url = ../mcpelauncher-core
+	branch = windows-port
+[submodule "mcpelauncher-linker"]
+	path = mcpelauncher-linker
+	url = ../mcpelauncher-linker
+	branch = windows-port
+[submodule "mcpelauncher-client"]
+	path = mcpelauncher-client
+	url = ../mcpelauncher-client
+	branch = windows-port
+[submodule "libc-shim"]
+	path = libc-shim
+	url = ../libc-shim
+	branch = windows-port
+[submodule "libjnivm"]
+	path = libjnivm
+	url = ../libjnivm
+[submodule "minecraft-imported-symbols"]
+	path = minecraft-imported-symbols
+	url = ../minecraft-imported-symbols
+[submodule "base64"]
+	path = base64
+	url = https://github.com/minecraft-linux/base64.git
+[submodule "arg-parser"]
+	path = arg-parser
+	url = https://github.com/minecraft-linux/arg-parser.git
+[submodule "properties-parser"]
+	path = properties-parser
+	url = https://github.com/minecraft-linux/properties-parser.git
+[submodule "android-support-headers"]
+	path = android-support-headers
+	url = https://github.com/minecraft-linux/android-support-headers.git
+[submodule "axml-parser"]
+	path = axml-parser
+	url = https://github.com/minecraft-linux/axml-parser.git
+[submodule "mcpelauncher-apkinfo"]
+	path = mcpelauncher-apkinfo
+	url = https://github.com/minecraft-linux/mcpelauncher-apkinfo.git
+[submodule "cll-telemetry"]
+	path = cll-telemetry
+	url = https://github.com/minecraft-linux/cll-telemetry.git
+[submodule "msa-daemon-client"]
+	path = msa-daemon-client
+	url = https://github.com/minecraft-linux/msa-daemon-client.git
