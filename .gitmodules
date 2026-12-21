@@ -72,3 +72,12 @@
 [submodule "msa-daemon-client"]
 	path = msa-daemon-client
 	url = https://github.com/minecraft-linux/msa-daemon-client.git
+[submodule "msa"]
+	path = msa
+	url = https://github.com/minecraft-linux/msa.git
+[submodule "msa-daemon"]
+	path = msa-daemon
+	url = https://github.com/minecraft-linux/msa-daemon.git
+[submodule "rapidxml"]
+	path = rapidxml
+	url = https://github.com/minecraft-linux/rapidxml.git
