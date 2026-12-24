@@ -86,6 +86,7 @@ public:
 static const GUID ENVIRONMENT_HANDLER = {0x4e8a3389, 0xc9d8, 0x4bd2, {0xb6, 0xb5, 0x12, 0x4f, 0xee, 0x6c, 0xc1, 0x4d}};
 static const GUID CONTROLLER_HANDLER = {0x6c4819f3, 0xc9b7, 0x4260, {0x81, 0x27, 0xc9, 0xf5, 0xbd, 0xe7, 0xf6, 0x8c}};
 static const GUID SCRIPT_HANDLER = {0xb99369f3, 0x9b11, 0x47b5, {0xbc, 0x6f, 0x8e, 0x78, 0x95, 0xfc, 0xea, 0x17}};
+static const GUID NAVIGATION_HANDLER = {0x9adbe429, 0xf36d, 0x432b, {0x9d, 0xdc, 0xf8, 0x88, 0x1f, 0xbd, 0x76, 0xe3}};
 static const GUID MESSAGE_HANDLER = {0x57213f19, 0x00e6, 0x49fa, {0x8e, 0x07, 0x89, 0x8e, 0xa0, 0x1e, 0xcb, 0xd2}};
 
 static const wchar_t* BRIDGE = LR"JS(
@@ -109,6 +110,7 @@ struct LoginWindow {
     ICoreWebView2* view = nullptr;
     ResultHandler handler;
     std::wstring url;
+    std::string endPrefix;
     nlohmann::json properties = nlohmann::json::object();
     bool finished = false;
 
@@ -116,6 +118,13 @@ struct LoginWindow {
         if (finished)
             return;
         finished = true;
+        if (!endPrefix.empty()) {
+            post([window = window]() {
+                DestroyWindow(window);
+                PostQuitMessage(0);
+            });
+            return;
+        }
         if (success)
             handler(simpleipc::rpc_json_result::response({{"properties", properties}}));
         else
@@ -202,6 +211,27 @@ static void onController(LoginPtr const& login, HRESULT result, ICoreWebView2Con
     login->resize();
 
     EventRegistrationToken token;
+    if (!login->endPrefix.empty()) {
+        auto* navigation = new Callback<ICoreWebView2NavigationStartingEventHandler, ICoreWebView2*,
+                ICoreWebView2NavigationStartingEventArgs*>(NAVIGATION_HANDLER,
+                [login](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* args) {
+                    LPWSTR raw = nullptr;
+                    if (FAILED(args->get_Uri(&raw)) || !raw)
+                        return;
+                    std::string uri = narrow(raw);
+                    CoTaskMemFree(raw);
+                    if (uri.rfind(login->endPrefix, 0) != 0)
+                        return;
+                    args->put_Cancel(TRUE);
+                    DWORD written;
+                    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), uri.data(), (DWORD) uri.size(), &written, nullptr);
+                    login->finish(true);
+                });
+        login->view->add_NavigationStarting(navigation, &token);
+        navigation->Release();
+        login->view->Navigate(login->url.c_str());
+        return;
+    }
     auto* messages = new Callback<ICoreWebView2WebMessageReceivedEventHandler, ICoreWebView2*,
             ICoreWebView2WebMessageReceivedEventArgs*>(MESSAGE_HANDLER,
             [login](ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs* args) { onMessage(login, args); });
@@ -219,10 +249,11 @@ static void onController(LoginPtr const& login, HRESULT result, ICoreWebView2Con
     script->Release();
 }
 
-static void openBrowser(std::string const& url, ResultHandler const& handler) {
+static void openBrowser(std::string const& url, ResultHandler const& handler, std::string const& endPrefix = std::string()) {
     auto login = std::make_shared<LoginWindow>();
     login->handler = handler;
     login->url = widen(url);
+    login->endPrefix = endPrefix;
     login->window = CreateWindowExW(0, L"MsaLogin", L"Microsoft Account Sign-In", WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT, CW_USEDEFAULT, 500, 700, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     SetWindowLongPtrW(login->window, GWLP_USERDATA, (LONG_PTR) new LoginPtr(login));
@@ -317,6 +348,7 @@ static LRESULT CALLBACK dispatchProc(HWND window, UINT message, WPARAM wparam, L
 int main(int argc, char** argv) {
     std::string path;
     bool autoExit = false;
+    bool xal = argc == 4 && std::string(argv[1]) == "--xal";
     for (int i = 1; i < argc; i++) {
         std::string arg = argv[i];
         if (arg == "-p" && i + 1 < argc)
@@ -326,7 +358,7 @@ int main(int argc, char** argv) {
         else if (arg == "-x")
             autoExit = true;
     }
-    if (path.empty())
+    if (!xal && path.empty())
         return 1;
 
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)))
@@ -344,6 +376,17 @@ int main(int argc, char** argv) {
     RegisterClassW(&classes);
     dispatcher = CreateWindowExW(0, L"MsaDispatcher", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr,
             classes.hInstance, nullptr);
+
+    if (xal) {
+        openBrowser(argv[2], ResultHandler(), argv[3]);
+        MSG loop;
+        while (GetMessageW(&loop, nullptr, 0, 0) > 0) {
+            TranslateMessage(&loop);
+            DispatchMessageW(&loop);
+        }
+        CoUninitialize();
+        return 0;
+    }
 
     UiService service(path, autoExit ? daemon_utils::shutdown_policy::no_connections
                                      : daemon_utils::shutdown_policy::never);
